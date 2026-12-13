@@ -290,11 +290,11 @@
 
 <div class="site-hero">
   <div class="site-hero-inner">
-    <div class="sh-eyebrow">Five forces · one investment thesis</div>
+    <div class="sh-eyebrow">Five forces · one Monday brief</div>
     <h1 class="sh-title">Know where humanity is <em>headed</em>.</h1>
-    <p class="sh-sub">A two-minute investment thesis on the forces shaping the future, every weekday. Sourced, specific, built to help you decide where to put money, not to sell you the hype.</p>
-    <div class="sh-cta" onclick="fpSubscribe()">Get the daily thesis &rarr;</div>
-    <div class="sh-note">Free · one force a weekday, or all five every Monday</div>
+    <p class="sh-sub">A short brief on the five forces shaping the future, every Monday. What happened, where to invest, and the risk, in under a minute. Built to help you decide where to put money, not to sell you hype.</p>
+    <div class="sh-cta" onclick="fpSubscribe()">Get the Monday brief &rarr;</div>
+    <div class="sh-note">Free · five forces, one read, every Monday</div>
   </div>
 </div>
 
@@ -422,7 +422,7 @@
 <div class="wl-modal" id="wlModal">
   <div class="wl-inner">
     <h3>Almost there. Confirm your email.</h3>
-    <p>We just sent a confirmation link to your inbox. Click it to activate your free subscription. Add <span class="wl-mail">brief@atomicmediagroup.ai</span> to your contacts so the thesis never lands in spam. <span id="wlWhen">Your first thesis arrives the next weekday morning.</span></p>
+    <p>We just sent a confirmation link to your inbox. Click it to activate your free subscription. Add <span class="wl-mail">brief@atomicmediagroup.ai</span> to your contacts so the thesis never lands in spam. <span id="wlWhen">Your first brief lands the next Monday morning.</span></p>
     <button class="wl-close" onclick="closeWl()">Got it</button>
   </div>
 </div>
@@ -491,27 +491,21 @@ function buildShell(){
     VERTS.map(v => '<a class="tab" id="tab-'+v.key+'" onclick="goVert(\''+v.key+'\')">'+(v.key==='ai'?'AI':v.key==='grid'?'Energy':v.name)+'</a>').join('') +
     '<a class="tab" onclick="openBrief()">The Weekly Brief</a>';
 
-  var feedHtml = '';
-  VERTS.forEach(function(v, idx){
-    if(idx>0) feedHtml += '<div class="section-sep"></div>';
+  var feedHtml =
+    '<div class="brief-head page">'+
+      '<div class="meta-week">Monday Brief · Updated '+WEEK_LABEL+'</div>'+
+      '<h1 style="font-family:var(--serif);font-size:clamp(26px,4vw,38px);font-weight:700;letter-spacing:-0.02em;margin:6px 0 0;">This week’s brief</h1>'+
+    '</div>'+
+    '<div class="page" id="ed-oneline" style="padding-top:8px;"></div>';
+  VERTS.forEach(function(v){
     feedHtml +=
-    '<section class="page" id="'+v.key+'">'+
-      '<div class="vertical-header">'+
-        '<div class="vh-top">'+
-          '<div class="vertical-label"><span class="vl-name">'+v.name+'</span></div>'+
-          '<div class="meta-week">Updated '+WEEK_LABEL+'</div>'+
-        '</div>'+
-        '<h1>'+v.h1+'</h1><p>'+v.desc+'</p>'+
-      '</div>'+
-      '<div class="tiles-section">'+
-        '<div class="tiles-label">This Week in '+(v.key==='ai'?'AI':v.name)+'</div>'+
-        '<div class="tiles-grid" id="tiles-'+v.key+'"><div class="tiles-empty">Loading…</div></div>'+
-      '</div>'+
+    '<section class="page brief-force" id="'+v.key+'" style="padding-top:16px;">'+
       '<div class="editorial-band" id="ed-'+v.key+'" style="display:none;"></div>'+
-      '<div class="companies-section" id="co-'+v.key+'" style="display:none;"></div>'+
     '</section>';
-    if(idx===0 || idx===VERTS.length-1) feedHtml += subscribeBand();
   });
+  feedHtml +=
+    '<div class="page" id="ed-thread" style="padding-top:10px;"></div>'+
+    subscribeBand();
   document.getElementById('feed').innerHTML = feedHtml;
   populateTzSelects();
 }
@@ -519,13 +513,12 @@ function subscribeBand(){
   return '<div class="page"><div class="sub-band">'+
     '<div class="sub-band-text">'+
       '<h2>Build your thesis on the future.</h2>'+
-      '<p>Five forces, one two-minute investment thesis. Free. Pick your pace below.</p>'+
+      '<p>Five forces, one short read every Monday. Free.</p>'+
     '</div>'+
     '<div class="sub-band-form">'+
       '<div class="sub-row"><input class="sub-input" type="email" placeholder="your@email.com" /><input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0" /><button class="sub-btn" onclick="amgSubscribe(this,\'feed-band\')">Subscribe</button></div>'+
-      '<select class="nl-cadence sub-tz" aria-label="How often you want it">'+
-        '<option value="daily" selected>One force each weekday</option>'+
-        '<option value="weekly">All five, one brief every Monday</option>'+
+      '<select class="nl-cadence sub-tz" aria-label="How often you want it" style="display:none;">'+
+        '<option value="weekly" selected>All five, one brief every Monday</option>'+
       '</select>'+
       '<select class="nl-tz sub-tz" aria-label="Your timezone"></select>'+
     '</div>'+
@@ -634,63 +627,54 @@ function bulletPlayers(block){
     return { name:'', note: l.replace(/\*\*([^*]+)\*\*/g,'$1') };
   }).filter(function(p){ return p && (p.name || p.note); });
 }
+var FORCE_NUM = { ai:'01', robotics:'02', frontier:'03', longevity:'04', grid:'05' };
+function deDash(s){ return String(s||'').replace(/\s*[—–]\s*/g, ', ').replace(/, ,/g, ', '); }
 async function loadEditorial(v){
-  var rows = await sb('so_what', 'select=headline,body,extras,week_of,created_at&vertical=eq.'+v.key+'&order=created_at.desc&limit=1');
-  if(!rows || !rows.length || !rows[0].body) return;
-  var parts = String(rows[0].body).split(/\n\n/);
-  var betP   = amgParas((parts[0]||'').trim());
-  var setupP = amgParas((parts[1]||'').trim());
-  var players = bulletPlayers((parts[2]||'').trim());
-  var riskP  = amgParas((parts[3]||'').trim());
-  var watch  = watchBullets((parts[4]||'').trim());
+  var rows = await sb('so_what', 'select=headline,body,extras,created_at&vertical=eq.'+v.key+'&order=created_at.desc&limit=1');
+  if(!rows || !rows.length) return;
   var ex = rows[0].extras || {};
-  var oneLine = (ex.one_line_bet||'').trim();
-  var why     = (ex.why_it_matters||'').trim();
-  var byNum   = (ex.by_numbers||'').trim();
-  var bySrc   = (ex.by_numbers_source||'').trim();
-  var money = (ex.follow_money||[]).filter(function(m){ return m && m.label && m.detail; });
-  var bearP = amgParas((ex.bear_case||'').trim());
-  var secondP = amgParas((ex.second_order||'').trim());
-  var crossP  = amgParas((ex.cross_force||'').trim());
-  var nearT   = (ex.near_term||'').trim();
-  var longT   = (ex.long_term||'').trim();
-  var privP   = amgParas((ex.private_watch||'').trim());
-  if(!betP.length && !setupP.length && !players.length && !watch.length) return;
-  function paras(arr){ return arr.map(function(p,i){ return '<p'+(i?' style="margin-top:10px;"':'')+'>'+esc(p)+'</p>'; }).join(''); }
-  function lbl(t){ return '<div class="ed-label">'+t+'</div>'; }
-  function sec(label, arr, cls){ if(!arr || !arr.length) return ''; return '<div class="ed-sec '+(cls||'')+'">'+lbl(label)+paras(arr)+'</div>'; }
+  var dev    = deDash(String(ex.development || rows[0].body || '').trim());
+  var invest = deDash(String(ex.where_to_invest || '').trim());
+  var risk   = deDash(String(ex.the_risk || '').trim());
+  var players = (ex.players || []).map(function(p){ return String(p).trim(); }).filter(Boolean);
+  if(!dev) return;
+  var num = FORCE_NUM[v.key] || '';
   var band = document.getElementById('ed-'+v.key);
-  var head = esc(rows[0].headline || ('Where '+(v.key==='ai'?'AI':v.name.toLowerCase())+' is headed'));
-  // By the Numbers: split figure from context on the first comma-space
-  var num='', rest='';
-  if(byNum){ var ci=byNum.indexOf(', '); num=ci>0?byNum.slice(0,ci):byNum; rest=ci>0?byNum.slice(ci+2).trim():''; }
-  var dataHtml = byNum ? (
-    '<div class="ed-data"><div class="dh">By the Numbers · sourced</div>'+
-    '<div class="ed-drow"><div class="dv"><span class="statnum">'+esc(num)+'</span>'+(rest?' '+esc(rest):'')+'</div>'+
-    (bySrc?'<div class="ds">'+esc(bySrc)+'</div>':'')+'</div></div>') : '';
-  var playersHtml = players.length ? ('<div class="ed-sec ed-players">'+lbl('The Players Driving It')+'<ul>'+
-      players.map(function(p){ return '<li>'+(p.name?'<span class="co">'+esc(p.name)+'</span> ':'')+esc(p.note)+'</li>'; }).join('')+'</ul></div>') : '';
-  var moneyHtml = money.length ? ('<div class="ed-sec ed-players">'+lbl('Follow the Money')+'<ul>'+
-      money.map(function(m){ return '<li><span class="co">'+esc(m.label)+'</span> '+esc(m.detail)+'</li>'; }).join('')+'</ul></div>') : '';
-  var horizonHtml = (nearT||longT) ? ('<div class="ed-sec">'+lbl('Near-Term vs Long-Term')+
-      (nearT ? '<p><span class="co">Next 12 months:</span> '+esc(nearT)+'</p>' : '')+
-      (longT ? '<p style="margin-top:10px;"><span class="co">Next 5 to 10 years:</span> '+esc(longT)+'</p>' : '')+'</div>') : '';
-  var watchHtml = watch.length ? ('<div class="ed-watch">'+lbl('Watch · Next 90 Days')+'<ul class="watch-list">'+
-      watch.map(function(w){ return '<li><span class="watch-bullet"></span><span>'+w+'</span></li>'; }).join('')+'</ul>'+
-      (privP.length ? paras(privP) : '')+'</div>') : '';
+  var playersHtml = players.length ? (
+    '<p style="margin:0 0 11px;font-family:var(--mono);font-size:12.5px;color:#1b1713;font-weight:600;line-height:1.6;">'+
+    '<span style="color:#938a7d;font-size:9.5px;letter-spacing:.15em;font-weight:700;">IN&nbsp;PLAY&nbsp;&nbsp;&nbsp;</span>'+
+    players.map(function(p){ return esc(p); }).join(' <span style="color:#7c2b2f;">&middot;</span> ')+'</p>') : '';
+  var investHtml = invest ? (
+    '<p style="margin:11px 0 0;font-family:var(--serif);font-size:16px;line-height:1.55;color:#6c6459;">'+
+    '<strong style="color:#1b1713;">Where to invest.</strong> '+esc(invest)+
+    (risk ? ' <strong style="color:#7c2b2f;">The risk:</strong> '+esc(risk) : '')+'</p>') : '';
   band.innerHTML =
-    '<div class="editorial-band-header"><div>'+
-      '<div class="editorial-band-eyebrow">'+esc(v.name)+' · The Thesis</div>'+
-      '<div class="editorial-band-title">'+head+'</div>'+
-    '</div><div class="editorial-band-week">Updated '+WEEK_LABEL+'</div></div>'+
-    (oneLine ? '<p class="ed-oneline"><b>The bet, in one line:</b> '+esc(oneLine)+'</p>' : '')+
-    dataHtml+
-    (why ? '<div class="ed-why"><span class="t">Why it matters</span><p>'+esc(why)+'</p></div>' : '')+
-    sec('Who Sells the Shovels', secondP.concat(crossP))+
-    sec('The Risk', riskP.concat(bearP), 'ed-risk')+
-    watchHtml;
-  band.innerHTML = band.innerHTML.replace(/\s*[—–]\s*/g, ', ').replace(/, ,/g, ', ');
+    '<div style="padding:22px 32px 24px;">'+
+      '<p style="margin:0 0 9px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:#1b1713;">'+
+        '<span style="color:#938a7d;">'+num+'</span>&nbsp;&nbsp;&nbsp;'+esc(v.name)+'</p>'+
+      playersHtml+
+      '<p style="margin:0;font-family:var(--serif);font-size:17.5px;line-height:1.5;color:#1b1713;">'+esc(dev)+'</p>'+
+      investHtml+
+    '</div>';
   band.style.display='block';
+}
+async function loadBriefMeta(){
+  var rows = await sb('so_what', 'select=extras,created_at&vertical=eq.meta&order=created_at.desc&limit=1');
+  var ex = (rows && rows[0] && rows[0].extras) || {};
+  var one = deDash(String(ex.one_line || '').trim());
+  var thr = deDash(String(ex.thread || '').trim());
+  var oEl = document.getElementById('ed-oneline');
+  var tEl = document.getElementById('ed-thread');
+  if(one && oEl){ oEl.innerHTML =
+    '<div class="editorial-band" style="border-left:3px solid #7c2b2f;"><div style="padding:20px 32px 22px;">'+
+      '<p style="margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#7c2b2f;font-weight:700;">The week in one line</p>'+
+      '<p style="margin:9px 0 0;font-family:var(--serif);font-size:21px;line-height:1.4;font-weight:500;color:#1b1713;">'+esc(one)+'</p>'+
+    '</div></div>'; }
+  if(thr && tEl){ tEl.innerHTML =
+    '<div class="editorial-band" style="border-left:3px solid #7c2b2f;"><div style="padding:18px 32px;">'+
+      '<p style="margin:0;font-family:var(--serif);font-size:15.5px;line-height:1.55;color:#6c6459;font-style:italic;">'+
+      '<strong style="color:#1b1713;font-style:normal;">The thread.</strong> '+esc(thr)+'</p>'+
+    '</div></div>'; }
 }
 async function loadCompanies(v){
   var rows = await sb('companies_to_watch', 'select=company_name,category,description,signal,week_of&vertical=eq.'+v.key+'&order=week_of.desc&limit=3');
@@ -770,7 +754,7 @@ function amgSubscribe(btn, sourceTag){
       try{ localStorage.setItem('amg-subscribed','1'); }catch(e){} setTimeout(function(){ openWl(cadence); }, 700); })
     .catch(function(err){ console.error('[AMG] Subscribe failed:', err); btn.textContent='Try again'; btn.disabled=false; setTimeout(function(){ btn.textContent=orig; },2500); });
 }
-function openWl(cadence){ var w=document.getElementById('wlWhen'); if(w) w.textContent = (cadence==='weekly') ? 'Your first brief lands the next Monday morning.' : 'Your first thesis arrives the next weekday morning.'; document.getElementById('wlModal').classList.add('open'); document.body.style.overflow='hidden'; }
+function openWl(cadence){ var w=document.getElementById('wlWhen'); if(w) w.textContent = 'Your first brief lands the next Monday morning.'; document.getElementById('wlModal').classList.add('open'); document.body.style.overflow='hidden'; }
 function closeWl(){ document.getElementById('wlModal').classList.remove('open'); document.body.style.overflow=''; }
 
 // ── SEARCH ──
@@ -826,7 +810,7 @@ buildShell();
 wireSearch();
 wireTabs();
 handleFeedback();
-loadArticleSlugs().then(function(){ VERTS.forEach(function(v){ loadVertical(v); loadEditorial(v); }); });
+loadBriefMeta(); VERTS.forEach(function(v){ loadEditorial(v); });
 if(new URLSearchParams(location.search).get('brief')==='1') openBrief();
 
 // ── STICKY SUBSCRIBE BAR ──
@@ -845,7 +829,7 @@ function fpDismiss(){ var p=document.getElementById('fpSticky'); if(p) p.classLi
 })();
 </script>
 <div class="fp-sticky" id="fpSticky">
-  <span class="fps-t">Like what you're seeing? Get a two-minute investment thesis in your inbox every weekday.</span>
+  <span class="fps-t">Like what you're seeing? Get the five-force brief in your inbox every Monday.</span>
   <a class="fps-btn" onclick="fpSubscribe()">Subscribe</a>
   <span class="fps-x" onclick="fpDismiss()" title="Dismiss">&times;</span>
 </div>
